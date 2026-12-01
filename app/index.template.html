@@ -233,8 +233,10 @@ ruby.tok rt { font-family: var(--f-rom); font-size: .48em; font-weight: 600; col
 .mode-han ruby.tok rt { display: none; }
 span.tok { cursor: pointer; border-radius: 4px; }
 .tok:hover, .tok.sel { background: var(--brand-soft); }
-.tok.c-to { text-decoration: underline solid var(--brand) 2.5px; text-underline-offset: .3em; }
-.tok.c-ff { text-decoration: underline dotted var(--coral) 2.5px; text-underline-offset: .3em; }
+.tok.c-to, .tok.c-ff { text-underline-offset: .3em; }
+/* Hakka-only (blue) and false-friend (red dotted) underlines in the text: off unless Settings turns them on (<html data-cog>) */
+:root[data-cog] .tok.c-to { text-decoration: underline solid var(--brand) 2.5px; }
+:root[data-cog] .tok.c-ff { text-decoration: underline dotted var(--coral) 2.5px; }
 .punct { color: var(--sub); }
 .under { display: flex; gap: .4rem .8rem; flex-wrap: wrap; align-items: center; }
 .under.recap { margin: .6rem 0 0; }
@@ -531,7 +533,6 @@ kbd { font-family: var(--f-ui); font-size: .7rem; font-weight: 700; border: 1px 
 .tm { display: inline-block; font-family: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif; font-weight: 700; font-size: .8em; margin-left: -.1em; margin-right: 0; }
 .punct + .tm, .tm:first-child { margin-left: 0; }
 .accseg { margin-left: auto; }
-.tok.c-to { text-decoration: underline solid var(--brand) 2.5px; text-underline-offset: .3em; }
 .sent.check .n::after { content: " ?"; color: var(--coral); }
 .lvl { font-family: var(--f-ui); font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .1rem .55rem; background: var(--sun-soft); color: var(--text); }
 .wc-at { font-size: .9rem; }
@@ -564,12 +565,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('hkka:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('hkka:' + k, JSON.stringify(v)); } catch {} }
 };
-const prefs = Object.assign({ mode: 'both', en: false, acc: 'sx', tones: 'moe', spoken: false, skin: 'notebook', night: false, active: false, autoplay: true }, store.get('prefs', {}));
+const prefs = Object.assign({ mode: 'both', en: false, acc: 'sx', tones: 'moe', spoken: false, skin: 'notebook', night: false, active: false, autoplay: true, cogline: false }, store.get('prefs', {}));
 const savePrefs = () => store.set('prefs', prefs);
 function applySkin() {
   const r = document.documentElement;
   if (prefs.skin === 'rose') r.dataset.skin = 'rose'; else delete r.dataset.skin;
   if (prefs.night) r.dataset.night = ''; else delete r.dataset.night;
+  if (prefs.cogline === true) r.dataset.cog = ''; else delete r.dataset.cog;   // underline Hakka-only words and false friends (off by default)
   const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(r).getPropertyValue('--bg').trim() || '#FCFCF8';
 }
 const HOSTED = !!document.querySelector('link[rel=manifest]');
@@ -1115,6 +1117,7 @@ function showSettings() {
       <span class="lab">Tone marks</span>${opt('tones', prefs.tones, [['moe', 'MOE · aˊ aˇ aˋ'], ['vowel', 'On the vowel · á a̱ à ā']])}
       <span class="lab">Spoken tones</span>${opt('spoken', prefs.spoken ? 'on' : 'off', [['off', 'Citation'], ['on', 'With sandhi']])}
       <span class="lab">Accent (Part 1)</span>${opt('acc', prefs.acc, [['sx', '四縣 Sixian'], ['hl', '海陸 Hailu']])}
+      <span class="lab">Underline Hakka-only words &amp; false friends</span>${opt('cogline', prefs.cogline === true ? 'on' : 'off', [['off', 'Off'], ['on', 'On']])}
       <span class="lab">Practice audio</span>${opt('autoplay', prefs.autoplay ? 'on' : 'off', [['on', 'Play on answer'], ['off', 'Silent']])}
     </div>
     <p class="sub" style="margin:0;max-width:65ch;font-size:.9rem"><b>Tone marks</b>: MOE pinyin (客家語拼音方案) writes the tone after the syllable; it is what the dictionary, the exam and textbooks use. <i>On the vowel</i> draws the pitch shape instead: á rising, à falling, ā high, a̱ low, a̟ mid (Hailu). The same mark keeps the same shape in Sixian and Hailu.<br>
@@ -1140,7 +1143,7 @@ function showSettings() {
   </div>`;
   $$('[data-set]', m).forEach(b => b.onclick = () => {
     const k = b.dataset.set, v = b.dataset.val;
-    if (k === 'night') prefs.night = v === 'on'; else if (k === 'spoken') prefs.spoken = v === 'on'; else if (k === 'autoplay') prefs.autoplay = v === 'on'; else prefs[k] = v;
+    if (k === 'night') prefs.night = v === 'on'; else if (k === 'spoken') prefs.spoken = v === 'on'; else if (k === 'autoplay') prefs.autoplay = v === 'on'; else if (k === 'cogline') prefs.cogline = v === 'on'; else prefs[k] = v;
     savePrefs(); applySkin(); showSettings();
   });
   const pf = $('#priv-form', m); if (pf) pf.onsubmit = async e => { e.preventDefault(); const t = $('#priv-token', m).value.trim(); if (!t) return; store.set('privToken', t); const ok = await Priv.check(); toast(ok ? 'Private library opened' : 'This token does not open the private library'); showSettings(); };
