@@ -207,6 +207,13 @@ def lid_str(d):
     return f"P{d['id']:02d}" if d["_p2"] else f"{d['id']:03d}"
 
 
+# The narrator also reads complete short sentences in the exercises.
+narration = {}
+for item in TTS.values():
+    if item.get("kind") == "ex" and item.get("file"):
+        accent = item["file"].split("/")[0]
+        narration[(accent, item["hanzi"], item["pinyin"])] = item["file"]
+
 lessons = []
 known = set()
 for d in raw:
@@ -221,6 +228,15 @@ for d in raw:
             if blk:
                 o[b] = blk
                 a = tts_file(f"{acc}/{lid_str(d)}-{ln['n']:02d}.m4a")
+                if not a and ln.get("speaker") == "Lucie":
+                    # Her French lines stay silent. A Hakka reply can use a matching narrator clip.
+                    match = narration.get((acc, blk["h"], blk["p"]))
+                    if match:
+                        a = tts_file(match)
+                    elif len(blk["t"]) == 2 and blk["t"][1].get("x") == "！":
+                        word = blk["t"][0].get("w", {})
+                        if word.get("h") == blk["h"][:-1] and word.get("p") == blk["p"].rstrip("!"):
+                            a = cards.get(word.get("id"), {}).get("clip")
                 if a:
                     blk["audio"] = a
         if ln.get("check"):
@@ -244,9 +260,15 @@ for d in raw:
             for b, acc in ACC.items():
                 blk = block(it.get(b), acc, names, known if b == "sx" else set(), ("answer", "answer_hanzi"))
                 if blk:
-                    a = tts_file(f"{acc}/ex/{lid_str(d)}-{kind[0]}{j:02d}.m4a")
-                    if a:
-                        blk["audio"] = a
+                    # Never play an earlier version of an edited exercise.
+                    hz = blk["h"].replace("___", blk.get("answer_hanzi", ""))
+                    py_text = blk["p"].replace("___", blk.get("answer", ""))
+                    key = f"{acc}/ex/{lid_str(d)}-{kind[0]}{j:02d}"
+                    item = TTS.get(key, {})
+                    if item.get("hanzi") == hz and item.get("pinyin") == py_text and item.get("file"):
+                        audio = tts_file(item["file"])
+                        if audio:
+                            blk["audio"] = audio
                     o[b] = blk
             ex.append(o)
     t = d["title"]

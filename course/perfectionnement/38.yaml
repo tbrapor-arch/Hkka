@@ -309,13 +309,13 @@ exercises:
   fill:
     - en: "The two sisters are fighting over who goes to the market."
       sx: {hanzi: "佢兩姊妹___愛去市場。", pinyin: "giˇ liongˋ jiˋ moi ___ oi hi sii congˇ.", answer_hanzi: "相爭", answer: "xiongˊ zangˊ"}
-    - en: "Take all of this home with you."
-      sx: {hanzi: "這___分你帶轉去。", pinyin: "iaˋ ___ bunˊ nˇ dai zonˋ hi.", answer_hanzi: "通棚", answer: "tungˊ pangˇ"}
+    - en: "Let Grandma take all the red rice cakes home."
+      sx: {hanzi: "紅粄___分阿婆帶轉去。", pinyin: "fungˇ banˋ ___ bunˊ aˊ poˇ dai zonˋ hi.", answer_hanzi: "通棚", answer: "tungˊ pangˇ"}
     - en: "His son really is a good boy."
       sx: {hanzi: "厥倈仔正經當___。", pinyin: "giaˊ lai eˋ ziin ginˊ dongˊ ___.", answer_hanzi: "有用", answer: "iuˊ iung"}
     - en: "He gives a great deal for his family."
       sx: {hanzi: "佢為著家庭___當多。", pinyin: "giˇ vi doˋ gaˊ tinˇ ___ dongˊ doˊ.", answer_hanzi: "付出", answer: "fu cudˋ"}
-    - en: "When you come in, you greet your parents."
-      sx: {hanzi: "入門愛同爺哀___。", pinyin: "ngib munˇ oi tungˇ iaˇ oiˊ ___.", answer_hanzi: "問安", answer: "mun onˊ"}
+    - en: "Every day I pay my respects to Grandpa."
+      sx: {hanzi: "𠊎逐日同阿公___。", pinyin: "ngaiˇ dagˋ ngidˋ tungˇ aˊ gungˊ ___.", answer_hanzi: "問安", answer: "mun onˊ"}
 
 audio: []

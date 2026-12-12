@@ -292,9 +292,8 @@ new_words:
 
 exercises:
   translate:
-    - en: "May I ask your family name?"
-      source: kaga115
-      sx: {hanzi: "請問你貴姓？", pinyin: "qiangˋ mun nˇ gui xiang?"}
+    - en: "My surname is Liu. May I ask yours?"
+      sx: {hanzi: "𠊎姓劉，請問你貴姓？", pinyin: "ngaiˇ xiang liuˇ, qiangˋ mun nˇ gui xiang?"}
     - en: "He insists that he did not cheat anyone."
       source: kaga115
       sx: {hanzi: "佢強調佢無騙人。", pinyin: "giˇ kiongˇ tiau giˇ moˇ pien nginˇ."}
