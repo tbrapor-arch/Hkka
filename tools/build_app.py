@@ -268,7 +268,9 @@ for d in raw:
                     if item.get("hanzi") == hz and item.get("pinyin") == py_text and item.get("file"):
                         audio = tts_file(item["file"])
                         if audio:
-                            blk["audio"] = audio
+                            # Re-recorded exercises reuse filenames. Keep older media out of the cache lookup.
+                            version = item.get("hash")
+                            blk["audio"] = f"{audio}?v={version}" if version else audio
                     o[b] = blk
             ex.append(o)
     t = d["title"]
