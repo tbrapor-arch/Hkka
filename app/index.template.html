@@ -234,6 +234,9 @@ ruby.tok.var rt .rw, span.tok.var { text-decoration: underline dotted var(--cora
 .txt { font-family: var(--f-han); font-size: 1.6rem; line-height: 2.5; }
 .mode-rom .txt { font-family: var(--f-ui); font-size: 1.3rem; line-height: 1.7; }
 .mode-han .txt { line-height: 1.75; }
+.ruby-word { display: inline-block; }
+.txt { line-break: anywhere; }
+.uncut-reading { display: block; font: 600 .85rem/1.6 var(--f-rom); overflow-wrap: anywhere; }
 ruby.tok { ruby-position: over; cursor: pointer; border-radius: 6px; padding-inline: .05em; }
 rt .rw { display: inline-block; white-space: nowrap; }
 ruby.tok rt { font-family: var(--f-rom); font-size: .48em; font-weight: 600; color: var(--sub); }
@@ -590,8 +593,26 @@ if (HOSTED && 'serviceWorker' in navigator && location.protocol === 'https:') na
 // ---------- progress
 const doneAt = store.get('doneAt', {}), waveAt = store.get('waveAt', {});
 const done = new Set(Object.keys(doneAt).map(Number));
-function setDone(id, on) { if (on) { doneAt[id] = today(); done.add(id); } else { delete doneAt[id]; done.delete(id); } store.set('doneAt', doneAt); }
-function setWave(id, on) { if (on) waveAt[id] = today(); else delete waveAt[id]; store.set('waveAt', waveAt); }
+// when each lesson / second wave was last marked done (+time) or undone (-time), as for the word lists: on a sync the
+// later change wins, so an Undo is not brought back by the copy on another device ('d<id>' lesson, 'w<id>' wave)
+const marks = store.get('marks', {});
+function setDone(id, on) {
+  if (on) { doneAt[id] = today(); done.add(id); } else { delete doneAt[id]; done.delete(id); }
+  marks['d' + id] = on ? Date.now() : -Date.now(); saveDone();
+}
+function setWave(id, on) { if (on) waveAt[id] = today(); else delete waveAt[id]; marks['w' + id] = on ? Date.now() : -Date.now(); saveDone(); }
+function saveDone() { store.set('doneAt', doneAt); store.set('waveAt', waveAt); store.set('marks', marks); }
+function mergeCompletions(d) {
+  Object.entries(d.marks || {}).forEach(([k, t]) => { if (Math.abs(t) > Math.abs(marks[k] || 0)) marks[k] = t; });
+  Object.entries(d.doneAt || {}).forEach(([k, v]) => { if (!(k in doneAt) || (v && (!doneAt[k] || v < doneAt[k]))) doneAt[k] = v; done.add(+k); });
+  Object.entries(d.waveAt || {}).forEach(([k, v]) => { if (!(k in waveAt) || (v && v < waveAt[k])) waveAt[k] = v; });
+  Object.entries(marks).forEach(([k, t]) => {
+    if (t >= 0) return;
+    const id = k.slice(1);
+    if (k[0] === 'd') { delete doneAt[id]; done.delete(+id); } else if (k[0] === 'w') delete waveAt[id];
+  });
+  saveDone();
+}
 let deck = store.get('deck', {});
 let studyDays = new Set(store.get('days', []));
 const DAY = 864e5, BOXES = [0, 1, 3, 7, 16, 35];
@@ -738,7 +759,12 @@ const TOKS = {};
 function rtHTML(r, html) { return `<rt><span class="rw">${html ?? rom(r)}</span></rt>`; }
 function tokHTML(tok, key) {
   if (tok.x !== undefined) {
-    if (tok.p !== undefined) return prefs.mode === 'rom' ? rom(tok.p) : `<ruby>${esc(tok.x)}${prefs.mode === 'han' ? '' : rtHTML(tok.p)}</ruby>`;   // a line that could not be cut
+    if (tok.p !== undefined) {
+      // Unsegmented sentences need a wrapping pronunciation line.
+      if (prefs.mode === 'rom') return rom(tok.p);
+      if (prefs.mode === 'han') return esc(tok.x);
+      return `<span class="uncut-reading">${rom(tok.p)}</span>${esc(tok.x)}`;
+    }
     if (tok.name) return `<span class="punct">${esc(tok.x)}</span>${prefs.mode === 'rom' ? ' ' : ''}`;
     return `<span class="punct">${esc(prefs.mode === 'rom' ? (PUNCT[tok.x] ?? tok.x) : tok.x)}</span>`;
   }
@@ -748,7 +774,7 @@ function tokHTML(tok, key) {
   const ph = pyHTML(w, CUR_ACC);
   if (prefs.mode === 'rom') return `<span ${a}>${ph}</span> `;
   if (prefs.mode === 'han') return `<span ${a}>${esc(w.h)}</span>`;
-  return `<ruby ${a}>${esc(w.h)}${rtHTML(w.p, ph)}</ruby>`;
+  return `<span class="ruby-word"><ruby ${a}>${esc(w.h)}${rtHTML(w.p, ph)}</ruby></span>`;
 }
 let CUR_ACC = 'sx';
 function sentence(b, prefix) { return b.t.map((t, i) => tokHTML(t, prefix + ':' + i)).join(''); }
@@ -1158,7 +1184,7 @@ function showSettings() {
   const po = $('#priv-off', m); if (po) po.onclick = () => { store.set('privToken', ''); store.set('privOn', false); toast('Token removed from this device'); showSettings(); };
   const ins = $('#install', m); if (ins) ins.onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; showSettings(); };
   $('#exp', m).onclick = () => {
-    const blob = new Blob([JSON.stringify({ app: 'hkka', v: 1, doneAt, waveAt, deck, days: [...studyDays], prefs }, null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'hkka', v: 1, doneAt, waveAt, marks, deck, days: [...studyDays], prefs }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hakka-progress-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   $('#imp', m).onclick = () => $('#imp-file', m).click();
@@ -1166,10 +1192,24 @@ function showSettings() {
     try {
       const d = JSON.parse(await e.target.files[0].text());
       if (d.app !== 'hkka') throw 0;
-      Object.assign(doneAt, d.doneAt || {}); Object.keys(doneAt).forEach(k => done.add(+k)); store.set('doneAt', doneAt);
-      Object.assign(waveAt, d.waveAt || {}); store.set('waveAt', waveAt);
-      deck = Object.assign(deck, d.deck || {}); store.set('deck', deck);
-      (d.days || []).forEach(x => studyDays.add(x)); store.set('days', [...studyDays]);
+      const cards = Object.entries(d.deck || {});
+      if (!Array.isArray(d.days || []) || cards.some(([, card]) => !card || typeof card !== 'object')) throw 0;
+      mergeCompletions(d);
+      for (const [id, card] of cards) {
+        const current = deck[id];
+        if (!current || (card.at || 0) > (current.at || 0) ||
+            (!card.at && !current.at && card.box > current.box)) deck[id] = card;
+      }
+      store.set('deck', deck);
+      (d.days || []).forEach(x => studyDays.add(x));
+      store.set('days', [...studyDays]);
+      if (d.prefs) {
+        for (const key of Object.keys(prefs)) {
+          if (typeof d.prefs[key] === typeof prefs[key]) prefs[key] = d.prefs[key];
+        }
+        savePrefs();
+        applySkin();
+      }
       toast('Progress loaded'); showSettings();
     } catch { toast('Not a progress file from this app'); }
   };
