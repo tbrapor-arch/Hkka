@@ -319,8 +319,8 @@ exercises:
       sx: {hanzi: "恁靚个草坪，毋好落去___。", pinyin: "anˋ jiangˊ ge coˋ piangˇ, mˇ hoˋ log hi ___.", answer_hanzi: "躪", answer: "nang"}
     - en: "The teacher spoke to him with a smile."
       sx: {hanzi: "先生___同佢講話。", pinyin: "xinˊ sangˊ ___ tungˇ giˇ gongˋ fa.", answer_hanzi: "笑笑仔", answer: "seu seu eˋ"}
-    - en: "He works very deftly."
-      sx: {hanzi: "佢做事當___。", pinyin: "giˇ zo se dongˊ ___.", answer_hanzi: "伶俐", answer: "langˇ li"}
+    - en: "Does A-Ming work deftly?"
+      sx: {hanzi: "阿明做事___無？", pinyin: "aˊ minˇ zo se ___ moˇ?", answer_hanzi: "伶俐", answer: "langˇ li"}
     - en: "Do you want to buy a round dining table or a square one?"
       sx: {hanzi: "若飯桌愛買圓个抑係___个？", pinyin: "ngiaˊ fan zogˋ oi maiˊ ienˇ ge ia he ___ ge?", answer_hanzi: "四角", answer: "xi gogˋ"}
 
