@@ -392,6 +392,11 @@ if zh_words.available():
         raise SystemExit("zh_words: the browser would cut some Mandarin texts differently (see above)")
 payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 tpl = open(os.path.join(ROOT, "app/index.template.html"), encoding="utf-8").read()
+# Keep the release self-contained. No remote script or runtime fetch.
+core = open(os.path.join(ROOT, 'app/src/sinitic-core.js'), encoding='utf-8').read()
+if tpl.count('/*__SINITIC_CORE__*/') != 1:
+    raise ValueError('Missing or duplicated Sinitic core marker')
+tpl = tpl.replace('/*__SINITIC_CORE__*/', core)
 # glyphs: the app's texts; the CC-CEDICT senses of the Mandarin table ("variant of 𠀋") are left out (12 more font chunks)
 tpl = tpl.replace("/*__FONTS__*/", rom_font_css() + "\n" + ext_font_css(json.dumps({k: v for k, v in data.items() if k != "zh"}, ensure_ascii=False)))
 os.makedirs(DIST, exist_ok=True)
