@@ -390,16 +390,30 @@ if zh_words.available():
           f"for {len(zh_texts)} texts; {_zbad} cut differently by the browser's rule")
     if _zbad:
         raise SystemExit("zh_words: the browser would cut some Mandarin texts differently (see above)")
-payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+# Independent inert JSON blocks. Escape every '<' to keep script boundaries intact.
+def reader_json(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+
+course = dict(data)
+lexicon = course.pop('dict')
+payload = reader_json(course)
+dictionary_json = reader_json(lexicon)
 tpl = open(os.path.join(ROOT, "app/index.template.html"), encoding="utf-8").read()
 # Keep the release self-contained. No remote script or runtime fetch.
 core = open(os.path.join(ROOT, 'app/src/sinitic-core.js'), encoding='utf-8').read()
 if tpl.count('/*__SINITIC_CORE__*/') != 1:
     raise ValueError('Missing or duplicated Sinitic core marker')
 tpl = tpl.replace('/*__SINITIC_CORE__*/', core)
+modules = '\n'.join(open(os.path.join(ROOT, 'app/src', name), encoding='utf-8').read()
+                    for name in ('reader-data.js', 'course-search.js'))
+if tpl.count('/*__READER_MODULES__*/') != 1:
+    raise ValueError('Missing or duplicated reader module marker')
+tpl = tpl.replace('/*__READER_MODULES__*/', modules)
 # glyphs: the app's texts; the CC-CEDICT senses of the Mandarin table ("variant of 𠀋") are left out (12 more font chunks)
 tpl = tpl.replace("/*__FONTS__*/", rom_font_css() + "\n" + ext_font_css(json.dumps({k: v for k, v in data.items() if k != "zh"}, ensure_ascii=False)))
 os.makedirs(DIST, exist_ok=True)
+tpl = tpl.replace('/*__LEXICON__*/null', dictionary_json)
 out = os.path.join(DIST, "index.html")
 html = tpl.replace("/*__DATA__*/null", payload.replace("<", "\\u003c"))
 open(out, "w", encoding="utf-8").write(unicodedata.normalize("NFC", html))
